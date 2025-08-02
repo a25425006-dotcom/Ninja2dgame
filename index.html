@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Game Ninja Pixel 2D</title>
+<style>
+  body { margin:0; overflow:hidden; background:#111; }
+  canvas { display:block; margin:auto; background: url('https://i.imgur.com/jungle-bg.png'); background-size:cover; }
+  .controls { position:absolute; bottom:10px; left:50%; transform:translateX(-50%); display:flex; gap:5px; }
+  button { padding:10px; font-size:18px; border:none; border-radius:8px; background:#333; color:#fff; }
+</style>
+</head>
+<body>
+<canvas id="game" width="480" height="320"></canvas>
+<div class="controls">
+  <button id="left">◀️</button><button id="right">▶️</button>
+  <button id="jump">⬆️</button>
+  <button id="attack">⚔️</button><button id="skill">💥</button><button id="shuriken">⭐</button>
+</div>
+
+<script>
+// Load sprite
+const ninjaImg = new Image();
+ninjaImg.src = 'https://opengameart.org/sites/default/files/ninja-black-32x32.png'; // animated ninja CC0 8
+
+const canvas = document.getElementById('game'), ctx = canvas.getContext('2d');
+let player = {x:50, y:240, w:32, h:32, dir:1, frame:0, animState:'idle'};
+let keys = {}, enemies=[{x:300,y:240,w:32,h:32,alive:true}], slashes = [], longSlashes = [], shurikens = [];
+
+const gravity=0.5;
+
+// input
+['left','right','jump','attack','skill','shuriken'].forEach(id=>{
+  const btn = document.getElementById(id);
+  btn.addEventListener('touchstart',()=>keys[id]=true);
+  btn.addEventListener('touchend',()=>keys[id]=false);
+});
+
+// simplify keyboard
+document.addEventListener('keydown',e=>{ if(e.key==='a') keys.left=true; if(e.key==='d') keys.right=true; });
+document.addEventListener('keyup',e=>{ if(e.key==='a') keys.left=false; if(e.key==='d') keys.right=false; });
+
+function update(){
+  if(keys.left){ player.x -= 2; player.dir=-1; player.animState='run'; } 
+  else if(keys.right){ player.x +=2; player.dir=1; player.animState='run'; }
+  else player.animState='idle';
+
+  if(keys.jump && player.onGround){ player.yVel = -10; player.onGround=false; player.animState='jump'; }
+
+  player.y += player.yVel;
+  player.yVel = (player.yVel || 0)+gravity;
+  if(player.y>=240){ player.y=240; player.yVel=0; player.onGround=true; }
+
+  player.frame = (player.frame+1)%6;
+}
+
+function draw(){
+  ctx.clearRect(0,0,480,320);
+  // draw ninja sprite
+  const sx = player.frame*32, sy = {idle:0,run:32,jump:64,attack:96}[player.animState] || 0;
+  ctx.drawImage(ninjaImg, sx, sy, 32,32, player.x, player.y-32, player.w, player.h);
+  // draw enemy
+  enemies.forEach(e=> e.alive && (ctx.fillStyle='red', ctx.fillRect(e.x,e.y-e.h,e.w,e.h)));
+  requestAnimationFrame(draw);
+}
+
+ninjaImg.onload = ()=>{
+  setInterval(update, 1000/15);
+  draw();
+};
+</script>
+</body>
+</html>
